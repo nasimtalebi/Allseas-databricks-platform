@@ -1,0 +1,25 @@
+from pyspark.sql import DataFrame
+from pyspark.sql import functions as F
+
+
+def clean_telemetry_df(df: DataFrame) -> DataFrame:
+    """Deduplicate telemetry events and filter out physically invalid readings."""
+    return (
+        df.dropDuplicates(["event_id"])
+        .filter(F.col("event_id").isNotNull() & F.col("vessel_name").isNotNull())
+        .filter((F.col("pressure_bar") > 0) & (F.col("fuel_tons") >= 0))
+    )
+
+
+def enrich_with_active_vessels(df_telemetry: DataFrame, df_dim_vessel: DataFrame) -> DataFrame:
+    """Enrich telemetry rows with active (SCD Type 2 current) vessel attributes via broadcast join."""
+    df_active_vessels = (
+        df_dim_vessel.filter(F.col("is_current") == True)
+        .select("vessel_name", "region", "status")
+        .dropDuplicates(["vessel_name"])
+    )
+    return df_telemetry.join(
+        F.broadcast(df_active_vessels),
+        on="vessel_name",
+        how="left",
+    )

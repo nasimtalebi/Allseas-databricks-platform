@@ -1,0 +1,21 @@
+bundle:
+  name: allseas_marine_telemetry
+
+resources:
+  jobs:
+    daily_telemetry_pipeline:
+      name: "[${bundle.target}] Allseas Telemetry Medallion Pipeline"
+      schedule:
+        quartz_cron_expression: "0 0 6 * * ?"
+        timezone_id: "Europe/Amsterdam"
+      tasks:
+        - task_key: run_medallion_etl
+          notebook_task:
+            notebook_path: ./notebooks/run_pipeline_orchestrator.py
+
+targets:
+  dev:
+    mode: development
+    default: true
+  prod:
+    mode: production
